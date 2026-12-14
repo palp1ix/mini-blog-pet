@@ -2,39 +2,60 @@
 
 declare(strict_types=1);
 
+use app\assets\AppAsset;
+use yii\helpers\Html;
+
 /** @var yii\web\View $this */
 /** @var string $content */
 
-use app\widgets\Alert;
-use yii\bootstrap5\Breadcrumbs;
-use yii\helpers\Html;
-
-$this->render('_head');
+AppAsset::register($this);
+$this->registerCsrfMetaTags();
+$user = Yii::$app->user;
+$success = Yii::$app->session->getFlash('success');
+$feedHeading = $this->params['feedHeading'] ?? null;
+$isMyPosts = $this->params['isMyPosts'] ?? false;
+$isLogin = $this->params['isLogin'] ?? false;
+$bodyClass = $isLogin ? 'login-page' : ($feedHeading === null ? null : 'post-feed-page');
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
-<html lang="<?= Yii::$app->language ?>" class="h-100" data-bs-theme="light">
+<html lang="ru">
 <head>
+    <meta charset="<?= Html::encode(Yii::$app->charset) ?>">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= Html::encode($this->title . ' — ' . Yii::$app->name) ?></title>
     <?php $this->head() ?>
-    <title><?= Html::encode($this->title) ?></title>
 </head>
-<body class="d-flex flex-column h-100">
+<?= Html::beginTag('body', ['class' => $bodyClass]) ?>
 <?php $this->beginBody() ?>
-
-<?= $this->render('_header') ?>
-
-<main id="main" class="flex-grow-1" role="main">
-    <div class="container">
-        <?php if (!empty($this->params['breadcrumbs'])): ?>
-            <?= Breadcrumbs::widget(['links' => $this->params['breadcrumbs']]) ?>
-        <?php endif ?>
-        <?= Alert::widget() ?>
-        <?= $content ?>
-    </div>
+<?php if (!$isLogin): ?>
+<header>
+    <?php if ($feedHeading !== null): ?>
+        <h1><?= Html::encode($feedHeading) ?></h1>
+    <?php endif; ?>
+    <nav class="header" aria-label="Основная навигация">
+        <?php if ($feedHeading === null): ?>
+            <?= Html::a('Главная', ['/site/index']) ?>
+        <?php endif; ?>
+        <?php if ($user->isGuest): ?>
+            <?= Html::a('Войти', ['/site/login'], ['class' => 'btn btn-primary header-login']) ?>
+        <?php else: ?>
+            <?= Html::a($isMyPosts ? 'Все посты' : 'Мои посты', [
+                $isMyPosts ? '/site/index' : '/post/index',
+            ], ['class' => 'btn btn-secondary']) ?>
+            <?= Html::beginForm(['/site/logout'], 'post') ?>
+            <?= Html::submitButton('Выйти', ['class' => 'btn btn-primary']) ?>
+            <?= Html::endForm() ?>
+        <?php endif; ?>
+    </nav>
+</header>
+<?php endif; ?>
+<main>
+    <?php if ($success !== null): ?>
+        <p role="status"><?= Html::encode($success) ?></p>
+    <?php endif; ?>
+    <?= $content ?>
 </main>
-
-<?= $this->render('_footer') ?>
-
 <?php $this->endBody() ?>
 </body>
 </html>

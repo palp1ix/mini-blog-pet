@@ -1,6 +1,13 @@
 services:
   php:
     image: yiisoftware/yii2-php:8.5-apache-latest
+    environment:
+      DB_DSN: 'mysql:host=db;port=3306;dbname=mini_blog'
+      DB_USER: mini_blog
+      DB_PASSWORD: ${DB_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - ~/.composer-docker/cache:/root/.composer/cache:delegated
       - ./:/app:delegated
@@ -15,3 +22,28 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: mini_blog
+      MYSQL_USER: mini_blog
+      MYSQL_PASSWORD: ${DB_PASSWORD:-}
+      MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+    ports:
+      - '127.0.0.1:${DB_HOST_PORT:-13306}:3306'
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=tcp -h 127.0.0.1
+          -u "$${MYSQL_USER}" "$${MYSQL_DATABASE}" -e 'SELECT 1' >/dev/null
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  mysql-data:
